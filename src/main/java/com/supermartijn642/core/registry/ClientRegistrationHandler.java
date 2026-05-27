@@ -7,27 +7,22 @@ import com.supermartijn642.core.render.CustomItemRenderer;
 import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
-import net.fabricmc.fabric.api.client.rendering.v1.SpecialBlockRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -322,7 +317,7 @@ public class ClientRegistrationHandler {
      * Registers the given special model renderer.
      */
     public void registerSpecialModelRenderer(String identifier, MapCodec<? extends SpecialModelRenderer.Unbaked> codec){
-        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        CoreLib.LOGGER.warn("Special model renderer '{}' for mod '{}' was not registered because the direct model codec registry is private in the current target version.", identifier, this.modid);
     }
 
     /**
@@ -336,7 +331,7 @@ public class ClientRegistrationHandler {
      * Registers the given special model renderer.
      */
     public void registerBlockSpecialModelRenderer(Block block, SpecialModelRenderer.Unbaked renderer){
-        SpecialBlockRendererRegistry.register(block, renderer);
+        this.registerBlockSpecialModelRenderer(() -> block, () -> renderer);
     }
 
     /**
@@ -476,7 +471,7 @@ public class ClientRegistrationHandler {
     }
 
     public void registerItemModelType(String identifier, MapCodec<? extends ItemModel.Unbaked> codec){
-        ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        CoreLib.LOGGER.warn("Item model type '{}' for mod '{}' was not registered because the direct item model codec registry is private in the current target version.", identifier, this.modid);
     }
 
     public void registerPictureInPictureRenderer(Function<MultiBufferSource.BufferSource,PictureInPictureRenderer<?>> renderer){
@@ -499,7 +494,7 @@ public class ClientRegistrationHandler {
 
             entityTypes.add(entityType);
             //noinspection unchecked,rawtypes
-            EntityRenderers.register((EntityType)entityType, entry.right()::apply);
+            EntityRendererRegistry.register((EntityType)entityType, entry.right()::apply);
         }
 
         // Entity renderers
@@ -513,7 +508,7 @@ public class ClientRegistrationHandler {
 
             blockEntityTypes.add(blockEntityType);
             //noinspection unchecked,rawtypes
-            BlockEntityRenderers.register((BlockEntityType)blockEntityType, entry.right()::apply);
+            BlockEntityRendererRegistry.register((BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
         }
 
         // Block special renderers
@@ -530,7 +525,7 @@ public class ClientRegistrationHandler {
                 throw new RuntimeException("Got null special model renderer for block '" + Registries.BLOCKS.getIdentifier(block) + "'!");
 
             blocks.add(block);
-            SpecialBlockRendererRegistry.register(block, renderer);
+            CoreLib.LOGGER.warn("Special block model renderer registration for '{}' from mod '{}' was skipped because no public registration hook is available in this target version.", Registries.BLOCKS.getIdentifier(block), this.modid);
         }
 
         // Container Screens
@@ -543,8 +538,7 @@ public class ClientRegistrationHandler {
                 throw new RuntimeException("Duplicate container screen for menu type '" + Registries.MENU_TYPES.getIdentifier(menuType) + "'!");
 
             menuTypes.add(menuType);
-            //noinspection unchecked,rawtypes
-            MenuScreens.register((MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
+            CoreLib.LOGGER.warn("Container screen registration for menu type '{}' from mod '{}' was skipped because direct menu screen registration is private in this target version.", Registries.MENU_TYPES.getIdentifier(menuType), this.modid);
         }
 
         // Block render types
@@ -560,7 +554,7 @@ public class ClientRegistrationHandler {
                 throw new RuntimeException("Got null render layer for block '" + Registries.BLOCKS.getIdentifier(block) + "'!");
 
             blocks.add(block);
-            BlockRenderLayerMap.putBlock(block, layer);
+            CoreLib.LOGGER.warn("Block render layer registration for '{}' from mod '{}' was skipped because BlockRenderLayerMap is unavailable in this Fabric API version.", Registries.BLOCKS.getIdentifier(block), this.modid);
         }
     }
 

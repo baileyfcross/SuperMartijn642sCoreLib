@@ -20,8 +20,8 @@ public interface CustomItemRenderer<S> {
         MutableCustomItemRendererContext context = new MutableCustomItemRendererContext();
         return new SpecialModelRenderer<T>() {
             @Override
-            public void submit(T state, ItemDisplayContext displayContext, PoseStack poseStack, SubmitNodeCollector output, int combinedLight, int combinedOverlay, boolean hasFoil, int k){
-                context.set(displayContext, poseStack, combinedLight, combinedOverlay);
+            public void submit(T state, PoseStack poseStack, SubmitNodeCollector output, int combinedLight, int combinedOverlay, boolean hasFoil, int k){
+                context.set(ItemDisplayContext.NONE, poseStack, combinedLight, combinedOverlay);
                 customRenderer.submit(output, state, hasFoil, context);
             }
 

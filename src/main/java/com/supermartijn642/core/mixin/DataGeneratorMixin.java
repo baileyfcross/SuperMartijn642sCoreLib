@@ -53,6 +53,9 @@ public class DataGeneratorMixin implements CoreLibDataGenerator {
     @Shadow
     @Final
     private Set<String> allProviderIds;
+    @Shadow
+    @Final
+    private Path outputFolder;
 
     @Inject(
         method = "run()V",
@@ -69,18 +72,18 @@ public class DataGeneratorMixin implements CoreLibDataGenerator {
             FabricDataGenerator dataGenerator = (FabricDataGenerator)(Object)this;
             // Get the output folder and manual files folder
             String manualFolderProperty = System.getProperty("fabric-api.datagen.manual-dir");
-            Path outputFolder = dataGenerator.rootOutputFolder, manualFolder = manualFolderProperty == null || manualFolderProperty.isBlank() ? null : Paths.get(manualFolderProperty);
+            Path manualFolder = manualFolderProperty == null || manualFolderProperty.isBlank() ? null : Paths.get(manualFolderProperty);
             if(manualFolder == null)
                 CoreLib.LOGGER.warn("Property 'fabric-api.datagen.manual-dir' has not been set! Manually created files may not be recognised!");
             // Create a ResourceCache instance
-            this.resourceCache = ResourceCache.wrap(hashCache, outputFolder, manualFolder);
+            this.resourceCache = ResourceCache.wrap(hashCache, this.outputFolder, manualFolder);
             ((ResourceCache.HashCacheWrapper)this.resourceCache).allowWrites(false);
             this.handler.registerProviders(dataGenerator, this.resourceCache);
             // Add the new providers to the hash cache
             for(String provider : this.allProviderIds){
                 Path cachePath = hashCache.getProviderCachePath(provider);
                 hashCache.cachePaths.add(cachePath);
-                HashCache.ProviderCache providerCache = HashCache.readCache(outputFolder, cachePath);
+                HashCache.ProviderCache providerCache = HashCache.readCache(this.outputFolder, cachePath);
                 hashCache.caches.put(provider, providerCache);
                 hashCache.initialCount += providerCache.count();
             }

@@ -49,51 +49,58 @@ public final class CreativeItemGroup extends CreativeModeTab {
     }
 
     public static CreativeModeTab getBuildingBlocks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.BUILDING_BLOCKS).orElseThrow().value();
+        return vanillaTab("building_blocks");
     }
 
     public static CreativeModeTab getColoredBlocks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.COLORED_BLOCKS).orElseThrow().value();
+        return vanillaTab("colored_blocks");
     }
 
     public static CreativeModeTab getNaturalBlocks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.NATURAL_BLOCKS).orElseThrow().value();
+        return vanillaTab("natural_blocks");
     }
 
     public static CreativeModeTab getFunctionalBlocks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.FUNCTIONAL_BLOCKS).orElseThrow().value();
+        return vanillaTab("functional_blocks");
     }
 
     public static CreativeModeTab getRedstoneBlocks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.REDSTONE_BLOCKS).orElseThrow().value();
+        return vanillaTab("redstone_blocks");
     }
 
     public static CreativeModeTab getToolsAndUtilities(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.TOOLS_AND_UTILITIES).orElseThrow().value();
+        return vanillaTab("tools_and_utilities");
     }
 
     public static CreativeModeTab getCombat(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.COMBAT).orElseThrow().value();
+        return vanillaTab("combat");
     }
 
     public static CreativeModeTab getFoodAndDrinks(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.FOOD_AND_DRINKS).orElseThrow().value();
+        return vanillaTab("food_and_drinks");
     }
 
     public static CreativeModeTab getIngredients(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.INGREDIENTS).orElseThrow().value();
+        return vanillaTab("ingredients");
     }
 
     public static CreativeModeTab getSpawnEggs(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.SPAWN_EGGS).orElseThrow().value();
+        return vanillaTab("spawn_eggs");
     }
 
     public static CreativeModeTab getOperatorUtilities(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.OP_BLOCKS).orElseThrow().value();
+        return vanillaTab("op_blocks");
     }
 
     public static CreativeModeTab getSearch(){
-        return BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.SEARCH).orElseThrow().value();
+        return vanillaTab("search");
+    }
+
+    private static CreativeModeTab vanillaTab(String path){
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
+        if(tab == null)
+            throw new IllegalStateException("Could not find vanilla creative tab 'minecraft:" + path + "'!");
+        return tab;
     }
 
     private final String modid, identifier;

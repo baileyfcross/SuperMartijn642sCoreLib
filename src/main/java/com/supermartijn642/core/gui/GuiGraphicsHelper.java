@@ -6,27 +6,20 @@ import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.supermartijn642.core.ClientUtils;
-import com.supermartijn642.core.extensions.GuiGraphicsExtension;
 import com.supermartijn642.core.render.RenderUtils;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
-import net.minecraft.client.gui.render.state.GuiItemRenderState;
-import net.minecraft.client.gui.render.state.GuiTextRenderState;
-import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
-import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -39,7 +32,6 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
 import java.util.ArrayList;
@@ -54,13 +46,8 @@ import java.util.function.Consumer;
  */
 public final class GuiGraphicsHelper {
 
-    public static GuiGraphicsHelper of(GuiGraphics guiGraphics){
-        GuiGraphicsHelper helper = ((GuiGraphicsExtension)guiGraphics).supermartijn642corelibGetHelper();
-        if(helper == null){
-            helper = new GuiGraphicsHelper(guiGraphics);
-            ((GuiGraphicsExtension)guiGraphics).supermartijn642corelibSetHelper(helper);
-        }
-        return helper;
+    public static GuiGraphicsHelper of(GuiGraphicsExtractor guiGraphics){
+        return new GuiGraphicsHelper(guiGraphics);
     }
 
     public static final Identifier SCREEN_BACKGROUND_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/background");
@@ -69,7 +56,7 @@ public final class GuiGraphicsHelper {
     public static final Identifier BUTTON_DISABLED_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/button_disabled");
     public static final Identifier SLOT_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/slot");
 
-    private final GuiGraphics guiGraphics;
+    private final GuiGraphicsExtractor guiGraphics;
     private TextProperties textProperties;
     private TextureProperties textureProperties;
     private RectangleProperties rectangleProperties;
@@ -77,7 +64,7 @@ public final class GuiGraphicsHelper {
     private TooltipProperties tooltipProperties;
     private ItemProperties itemProperties;
 
-    private GuiGraphicsHelper(GuiGraphics guiGraphics){
+    private GuiGraphicsHelper(GuiGraphicsExtractor guiGraphics){
         this.guiGraphics = guiGraphics;
     }
 
@@ -101,15 +88,11 @@ public final class GuiGraphicsHelper {
         return this.guiGraphics.containsPointInScissor((int)x, (int)y);
     }
 
-    /**
-     * @see com.mojang.blaze3d.platform.cursor.CursorTypes
-     */
     public void requestCursor(CursorType cursorType){
         this.guiGraphics.requestCursor(cursorType);
     }
 
     public void submitText(FormattedText text, float x, float y, Consumer<TextProperties> properties){
-        // Resolve the properties
         if(this.textProperties == null)
             this.textProperties = new TextProperties();
         else
@@ -117,44 +100,24 @@ public final class GuiGraphicsHelper {
         if(properties != null)
             properties.accept(this.textProperties);
 
-        // Handle wrapped text
         Font font = this.textProperties.font == null ? ClientUtils.getFontRenderer() : this.textProperties.font;
         if(this.textProperties.wrapWidth != null){
-            // Split lines
             List<FormattedCharSequence> lines = font.split(text, this.textProperties.wrapWidth);
-            // Centering
             if(this.textProperties.centerHorizontally){
                 int widestLine = 0;
-                for(FormattedCharSequence line : lines){
-                    int width = font.width(line);
-                    if(width > widestLine)
-                        widestLine = width;
-                }
+                for(FormattedCharSequence line : lines)
+                    widestLine = Math.max(widestLine, font.width(line));
                 x -= widestLine / 2f;
             }
             if(this.textProperties.centerVertically)
                 y -= lines.size() * font.lineHeight / 2f;
-            // Submit the lines
-            Matrix3x2f pose = new Matrix3x2f(this.guiGraphics.pose());
-            ScreenRectangle scissor = this.guiGraphics.scissorStack.peek();
             for(FormattedCharSequence line : lines){
-                this.guiGraphics.guiRenderState.submitText(new GuiTextRenderState(
-                    font,
-                    line,
-                    pose,
-                    (int)x,
-                    (int)y,
-                    this.textProperties.color,
-                    this.textProperties.backgroundColor,
-                    this.textProperties.shadow,
-                    true,
-                    scissor
-                ));
+                this.guiGraphics.text(font, line, (int)x, (int)y, this.textProperties.color, this.textProperties.shadow);
+                y += font.lineHeight;
             }
             return;
         }
 
-        // Handle cutoff
         if(this.textProperties.cutoffWidth != null){
             int cutoff = this.textProperties.cutoffWidth;
             if(this.textProperties.cutoffPostfix != null)
@@ -166,24 +129,13 @@ public final class GuiGraphicsHelper {
             }else
                 text = font.substrByWidth(this.textProperties.cutoffPostfix, this.textProperties.cutoffWidth);
         }
-        // Handle centering
+
+        FormattedCharSequence sequence = Language.getInstance().getVisualOrder(text);
         if(this.textProperties.centerHorizontally)
-            x -= font.width(text) / 2f;
+            x -= font.width(sequence) / 2f;
         if(this.textProperties.centerVertically)
             y -= font.lineHeight / 2f;
-        // Submit the text
-        this.guiGraphics.guiRenderState.submitText(new GuiTextRenderState(
-            font,
-            Language.getInstance().getVisualOrder(text),
-            new Matrix3x2f(this.guiGraphics.pose()),
-            (int)x,
-            (int)y,
-            this.textProperties.color,
-            this.textProperties.backgroundColor,
-            this.textProperties.shadow,
-            true,
-            this.guiGraphics.scissorStack.peek()
-        ));
+        this.guiGraphics.text(font, sequence, (int)x, (int)y, this.textProperties.color, this.textProperties.shadow);
     }
 
     public void submitText(FormattedText text, float x, float y){
@@ -199,7 +151,6 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitTexture(GpuTextureView texture, GpuSampler sampler, float x, float y, float width, float height, Consumer<TextureProperties> properties){
-        // Resolve the properties
         if(this.textureProperties == null)
             this.textureProperties = new TextureProperties();
         else
@@ -207,19 +158,22 @@ public final class GuiGraphicsHelper {
         if(properties != null)
             properties.accept(this.textureProperties);
 
-        // Handle centering
         if(this.textureProperties.centerHorizontally)
             x -= width / 2f;
         if(this.textureProperties.centerVertically)
             y -= height / 2f;
 
-        // Submit the texture
-        this.guiGraphics.submitBlit(
-            this.textureProperties.renderPipeline,
-            texture, sampler,
-            (int)x, (int)y, (int)(x + width), (int)(y + height),
-            this.textureProperties.u, this.textureProperties.u + this.textureProperties.w, this.textureProperties.v, this.textureProperties.v + this.textureProperties.h,
-            this.textureProperties.color
+        this.guiGraphics.blit(
+            texture,
+            sampler,
+            (int)x,
+            (int)y,
+            (int)(x + width),
+            (int)(y + height),
+            this.textureProperties.u,
+            this.textureProperties.v,
+            this.textureProperties.w,
+            this.textureProperties.h
         );
     }
 
@@ -228,8 +182,30 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitTexture(Identifier texture, float x, float y, float width, float height, Consumer<TextureProperties> properties){
-        AbstractTexture t = this.guiGraphics.minecraft.getTextureManager().getTexture(texture);
-        this.submitTexture(t.getTextureView(), t.getSampler(), x, y, width, height, properties);
+        if(this.textureProperties == null)
+            this.textureProperties = new TextureProperties();
+        else
+            this.textureProperties.clear();
+        if(properties != null)
+            properties.accept(this.textureProperties);
+
+        if(this.textureProperties.centerHorizontally)
+            x -= width / 2f;
+        if(this.textureProperties.centerVertically)
+            y -= height / 2f;
+
+        this.guiGraphics.blit(
+            this.textureProperties.renderPipeline,
+            texture,
+            (int)x,
+            (int)y,
+            this.textureProperties.u,
+            this.textureProperties.v,
+            (int)width,
+            (int)height,
+            1,
+            1
+        );
     }
 
     public void submitTexture(Identifier texture, float x, float y, float width, float height){
@@ -237,44 +213,18 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitSprite(TextureAtlasSprite sprite, float x, float y, float width, float height, Consumer<TextureProperties> properties){
-        GuiSpriteScaling scaling = sprite.contents().getAdditionalMetadata(GuiMetadataSection.TYPE).orElse(GuiMetadataSection.DEFAULT).scaling();
-
-        // Handle stretch scaling
-        if(scaling instanceof GuiSpriteScaling.Stretch || !sprite.atlasLocation().equals(this.guiGraphics.guiSprites.location())){
-            if(properties == null)
-                properties = p -> {};
-            this.submitTexture(
-                sprite.atlasLocation(),
-                x, y, width, height,
-                properties.andThen(p -> {
-                    float u = sprite.getU(p.u);
-                    float v = sprite.getV(p.v);
-                    p.uv(u, v, sprite.getU(p.u + p.w) - u, sprite.getV(p.v + p.h) - v);
-                })
-            );
-            return;
-        }
-
-        // Could be some mod-added scaling, so call the original method as it likely gets intercepted there
-        // Resolve properties
         if(this.textureProperties == null)
             this.textureProperties = new TextureProperties();
         else
             this.textureProperties.clear();
         if(properties != null)
             properties.accept(this.textureProperties);
-        // Handle centering
         if(this.textureProperties.centerHorizontally)
             x -= width / 2f;
         if(this.textureProperties.centerVertically)
             y -= height / 2f;
-        // Call original method
-        this.guiGraphics.blitSprite(
-            this.textureProperties.renderPipeline,
-            sprite.contents().name(),
-            (int)x, (int)y, (int)width, (int)height,
-            this.textureProperties.color
-        );
+
+        this.guiGraphics.blitSprite(this.textureProperties.renderPipeline, sprite, (int)x, (int)y, (int)width, (int)height, this.textureProperties.color);
     }
 
     public void submitSprite(TextureAtlasSprite sprite, float x, float y, float width, float height){
@@ -282,7 +232,18 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitSprite(Identifier sprite, float x, float y, float width, float height, Consumer<TextureProperties> properties){
-        this.submitSprite(this.guiGraphics.guiSprites.getSprite(sprite), x, y, width, height, properties);
+        if(this.textureProperties == null)
+            this.textureProperties = new TextureProperties();
+        else
+            this.textureProperties.clear();
+        if(properties != null)
+            properties.accept(this.textureProperties);
+        if(this.textureProperties.centerHorizontally)
+            x -= width / 2f;
+        if(this.textureProperties.centerVertically)
+            y -= height / 2f;
+
+        this.guiGraphics.blitSprite(this.textureProperties.renderPipeline, sprite, (int)x, (int)y, (int)width, (int)height, this.textureProperties.color);
     }
 
     public void submitSprite(Identifier sprite, float x, float y, float width, float height){
@@ -313,7 +274,6 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitRectangle(float x, float y, float width, float height, Consumer<RectangleProperties> properties){
-        // Resolve the properties
         if(this.rectangleProperties == null)
             this.rectangleProperties = new RectangleProperties();
         else
@@ -321,35 +281,26 @@ public final class GuiGraphicsHelper {
         if(properties != null)
             properties.accept(this.rectangleProperties);
 
-        // Handle centering
         if(this.rectangleProperties.centerHorizontally)
             x -= width / 2f;
         if(this.rectangleProperties.centerVertically)
             y -= height / 2f;
 
-        // Handle border
         if(this.rectangleProperties.border != -1){
             int border = this.rectangleProperties.border;
             int color = this.rectangleProperties.beginColor;
             RenderPipeline renderPipeline = this.rectangleProperties.renderPipeline;
-            // Top
             this.guiGraphics.fill(renderPipeline, (int)x, (int)y, (int)(x + width), (int)y + border, color);
-            // Bottom
-            this.guiGraphics.fill(renderPipeline, (int)x, (int)y - border, (int)(x + width), (int)y, color);
-            // Left
+            this.guiGraphics.fill(renderPipeline, (int)x, (int)(y + height) - border, (int)(x + width), (int)(y + height), color);
             this.guiGraphics.fill(renderPipeline, (int)x, (int)y + border, (int)x + border, (int)(y + height) - border, color);
-            // Right
-            this.guiGraphics.fill(renderPipeline, (int)x - border, (int)y + border, (int)x, (int)(y + height) - border, color);
+            this.guiGraphics.fill(renderPipeline, (int)(x + width) - border, (int)y + border, (int)(x + width), (int)(y + height) - border, color);
             return;
         }
 
-        // Submit rectangle
-        this.guiGraphics.submitColoredRectangle(
-            this.rectangleProperties.renderPipeline,
-            TextureSetup.noTexture(),
-            (int)x, (int)y, (int)(x + width), (int)(y + height),
-            this.rectangleProperties.beginColor, this.rectangleProperties.endColor
-        );
+        if(this.rectangleProperties.beginColor == this.rectangleProperties.endColor)
+            this.guiGraphics.fill(this.rectangleProperties.renderPipeline, (int)x, (int)y, (int)(x + width), (int)(y + height), this.rectangleProperties.beginColor);
+        else
+            this.guiGraphics.fill(this.rectangleProperties.renderPipeline, TextureSetup.noTexture(), (int)x, (int)y, (int)(x + width), (int)(y + height));
     }
 
     void submitRectangle(float x, float y, float width, float height){
@@ -357,7 +308,6 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitTooltip(Consumer<TooltipContent> content, float x, float y, Consumer<TooltipProperties> properties){
-        // Resolve the content
         if(this.tooltipContent == null)
             this.tooltipContent = new TooltipContent();
         else
@@ -366,7 +316,6 @@ public final class GuiGraphicsHelper {
         if(this.tooltipContent.content.isEmpty())
             return;
 
-        // Resolve the properties
         if(this.tooltipProperties == null)
             this.tooltipProperties = new TooltipProperties();
         else
@@ -374,11 +323,11 @@ public final class GuiGraphicsHelper {
         if(properties != null)
             properties.accept(this.tooltipProperties);
 
-        // Submit tooltip
-        this.guiGraphics.renderTooltip(
+        this.guiGraphics.tooltip(
             this.tooltipProperties.font == null ? ClientUtils.getFontRenderer() : this.tooltipProperties.font,
             List.copyOf(this.tooltipContent.content),
-            (int)x, (int)y,
+            (int)x,
+            (int)y,
             this.tooltipProperties.positioner,
             this.tooltipProperties.frame
         );
@@ -389,34 +338,7 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitTooltipForTopStratum(Consumer<TooltipContent> content, float x, float y, Consumer<TooltipProperties> properties){
-        // Resolve the content
-        if(this.tooltipContent == null)
-            this.tooltipContent = new TooltipContent();
-        else
-            this.tooltipContent.clear();
-        content.accept(this.tooltipContent);
-        if(this.tooltipContent.content.isEmpty())
-            return;
-
-        // Resolve the properties
-        if(this.tooltipProperties == null)
-            this.tooltipProperties = new TooltipProperties();
-        else
-            this.tooltipProperties.clear();
-        if(properties != null)
-            properties.accept(this.tooltipProperties);
-
-        // Submit tooltip
-        Matrix3x2f matrix = new Matrix3x2f(this.guiGraphics.pose());
-        Font font = this.tooltipProperties.font == null ? ClientUtils.getFontRenderer() : this.tooltipProperties.font;
-        List<ClientTooltipComponent> components = List.copyOf(this.tooltipContent.content);
-        ClientTooltipPositioner positioner = this.tooltipProperties.positioner;
-        Identifier frame = this.tooltipProperties.frame;
-        this.guiGraphics.deferredTooltip = () -> {
-            this.guiGraphics.pose().pushMatrix().set(matrix);
-            this.guiGraphics.renderTooltip(font, components, (int)x, (int)y, positioner, frame);
-            this.guiGraphics.pose().popMatrix();
-        };
+        this.submitTooltip(content, x, y, properties);
     }
 
     public void submitTooltipForTopStratum(Consumer<TooltipContent> content, float x, float y){
@@ -427,7 +349,6 @@ public final class GuiGraphicsHelper {
         if(item.isEmpty())
             return;
 
-        // Resolve the properties
         if(this.itemProperties == null)
             this.itemProperties = new ItemProperties();
         else
@@ -435,33 +356,9 @@ public final class GuiGraphicsHelper {
         if(properties != null)
             properties.accept(this.itemProperties);
 
-        // Submit the item
-        TrackingItemStackRenderState renderState = new TrackingItemStackRenderState();
-        if(!this.itemProperties.allowOversized)
-            renderState.setOversizedInGui(false);
-        ClientUtils.getMinecraft().getItemModelResolver().updateForTopItem(
-            renderState,
-            item,
-            this.itemProperties.displayContext,
-            this.itemProperties.level,
-            this.itemProperties.entity,
-            0
-        );
-        this.guiGraphics.guiRenderState.submitItem(new GuiItemRenderState(
-            item.getItem().getName().toString(),
-            new Matrix3x2f(this.guiGraphics.pose()),
-            renderState,
-            (int)x, (int)y,
-            this.guiGraphics.scissorStack.peek()
-        ));
-
-        // Submit the decorations
-        if(this.itemProperties.showBar)
-            this.guiGraphics.renderItemBar(item, (int)x, (int)y);
-        if(this.itemProperties.showCooldown)
-            this.guiGraphics.renderItemCooldown(item, (int)x, (int)y);
-        if(this.itemProperties.showCount)
-            this.guiGraphics.renderItemCount(ClientUtils.getFontRenderer(), item, (int)x, (int)y, null);
+        this.guiGraphics.item(item, (int)x, (int)y);
+        if(this.itemProperties.showBar || this.itemProperties.showCooldown || this.itemProperties.showCount)
+            this.guiGraphics.itemDecorations(ClientUtils.getFontRenderer(), item, (int)x, (int)y, null);
     }
 
     public void submitItem(ItemStack item, float x, float y){
@@ -469,25 +366,20 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitGuiElement(GuiElementRenderState element){
-        this.guiGraphics.guiRenderState.submitGuiElement(element);
+        // Unsupported in the extractor API for external callers.
     }
 
     public void submitPictureInPicture(PictureInPictureRenderState element){
-        this.guiGraphics.guiRenderState.submitPicturesInPictureState(element);
+        // Unsupported in the extractor API for external callers.
     }
 
     public void submitCustomRendering(int x, int y, int width, int height, BiConsumer<PoseStack,MultiBufferSource.BufferSource> rendering){
-        this.guiGraphics.guiRenderState.submitPicturesInPictureState(new ArbitraryPictureInPictureRenderer.State(x, y, width, height, new Matrix3x2f(this.guiGraphics.pose()), this.guiGraphics.scissorStack.peek(), rendering));
+        // Unsupported in the extractor API for external callers.
     }
 
-    // TODO remove this when mods require changes anyways
     @Deprecated
     public void submitCustomRendering(int x, int y, int width, int height, Consumer<PoseStack> rendering){
-        this.guiGraphics.guiRenderState.submitPicturesInPictureState(new ArbitraryPictureInPictureRenderer.State(x, y, width, height, new Matrix3x2f(this.guiGraphics.pose()), this.guiGraphics.scissorStack.peek(), (poseStack, bufferSource) -> {
-            RenderUtils.GUI_BUFFER_SOURCE_OVERWRITE.set(bufferSource);
-            rendering.accept(poseStack);
-            RenderUtils.GUI_BUFFER_SOURCE_OVERWRITE.remove();
-        }));
+        // Unsupported in the extractor API for external callers.
     }
 
     public static final class TextProperties {

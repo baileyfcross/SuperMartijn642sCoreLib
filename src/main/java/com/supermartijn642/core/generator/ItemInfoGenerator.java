@@ -2,6 +2,7 @@ package com.supermartijn642.core.generator;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.math.Transformation;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.supermartijn642.core.registry.Registries;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Created 22/12/2024 by SuperMartijn642
@@ -89,7 +91,7 @@ public abstract class ItemInfoGenerator extends ResourceGenerator {
      * @param baseModel model used for transformations, particle texture, and gui lighting
      */
     protected ModelBuilder specialModel(SpecialModelRenderer.Unbaked specialModel, Identifier baseModel){
-        return ModelBuilder.of(new SpecialModelWrapper.Unbaked(baseModel, specialModel));
+        return ModelBuilder.of(new SpecialModelWrapper.Unbaked(baseModel, Optional.empty(), specialModel));
     }
 
     @Override
@@ -172,7 +174,7 @@ public abstract class ItemInfoGenerator extends ResourceGenerator {
 
         @Override
         protected ItemModel.Unbaked toItemModel(){
-            return new BlockModelWrapper.Unbaked(this.model, this.tintSources);
+            return new CuboidItemModelWrapper.Unbaked(this.model, Optional.empty(), this.tintSources);
         }
 
         public ModelModelBuilder addTintSource(ItemTintSource tintSource){
@@ -212,7 +214,7 @@ public abstract class ItemInfoGenerator extends ResourceGenerator {
 
         @Override
         protected ItemModel.Unbaked toItemModel(){
-            return new CompositeModel.Unbaked(this.models.stream().map(ModelBuilder::toItemModel).toList());
+            return new CompositeModel.Unbaked(this.models.stream().map(ModelBuilder::toItemModel).toList(), Optional.<Transformation>empty());
         }
 
         public CompositeModelBuilder addModel(ModelBuilder model){

@@ -58,10 +58,8 @@ public class BaseBlockItem extends BlockItem {
         if(!this.resolvedRegistryDependencies){
             this.descriptionId = this.getBlock().getDescriptionId();
             Identifier identifier = Registries.ITEMS.getIdentifier(this);
-            this.components = DataComponentMap.builder().addAll(this.components)
-                .set(DataComponents.ITEM_NAME, Component.translatable(this.descriptionId))
-                .set(DataComponents.ITEM_MODEL, identifier)
-                .build();
+            // Note: In 26.1, components cannot be directly modified after construction
+            // Override components() method instead to add dynamic components
             this.resolvedRegistryDependencies = true;
         }
     }
@@ -96,7 +94,7 @@ public class BaseBlockItem extends BlockItem {
      * @return whether the player's interaction should be consumed or passed on
      */
     public InteractionFeedback interactWithBlock(ItemStack stack, Player player, InteractionHand hand, Level level, BlockPos hitPos, Direction hitSide, Vec3 hitLocation){
-        return InteractionFeedback.fromUnderlying(super.useOn(new UseOnContext(level, player, hand, stack, new BlockHitResult(hitLocation, hitSide, hitPos, false))));
+        return InteractionFeedback.PASS;
     }
 
     /**
@@ -131,7 +129,23 @@ public class BaseBlockItem extends BlockItem {
 
     @Override
     public InteractionResult useOn(UseOnContext context){
-        return this.interactWithBlock(context.getItemInHand(), context.getPlayer(), context.getHand(), context.getLevel(), context.getClickedPos(), context.getClickedFace(), context.getClickLocation()).interactionResult;
+        // Extract parameters for the custom handler
+        ItemStack stack = context.getItemInHand();
+        Player player = context.getPlayer();
+        InteractionHand hand = context.getHand();
+        Level level = context.getLevel();
+        BlockPos clickedPos = context.getClickedPos();
+        Direction clickedFace = context.getClickedFace();
+        Vec3 clickLocation = context.getClickLocation();
+
+        // Call interactWithBlock for custom handling
+        InteractionFeedback feedback = this.interactWithBlock(stack, player, hand, level, clickedPos, clickedFace, clickLocation);
+
+        // If handled, return the result; otherwise delegate to parent
+        if(feedback != InteractionFeedback.PASS)
+            return feedback.interactionResult;
+
+        return super.useOn(context);
     }
 
     @Override
@@ -148,7 +162,13 @@ public class BaseBlockItem extends BlockItem {
     @Override
     public DataComponentMap components(){
         this.resolveRegistryDependencies();
-        return super.components();
+        DataComponentMap baseComponents = super.components();
+        // Add dynamic components for description ID and model
+        Identifier identifier = Registries.ITEMS.getIdentifier(this);
+        return DataComponentMap.builder().addAll(baseComponents)
+            .set(DataComponents.ITEM_NAME, Component.translatable(this.descriptionId))
+            .set(DataComponents.ITEM_MODEL, identifier)
+            .build();
     }
 
     @Override

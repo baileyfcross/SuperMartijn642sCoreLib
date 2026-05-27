@@ -56,10 +56,8 @@ public class BaseItem extends Item {
         if(!this.resolvedRegistryDependencies){
             Identifier identifier = Registries.ITEMS.getIdentifier(this);
             this.descriptionId = identifier.getNamespace() + ".item." + identifier.getPath();
-            this.components = DataComponentMap.builder().addAll(this.components)
-                .set(DataComponents.ITEM_NAME, Component.translatable(this.descriptionId))
-                .set(DataComponents.ITEM_MODEL, identifier)
-                .build();
+            // Note: In 26.1, components cannot be directly modified after construction
+            // Override components() method instead to add dynamic components
             this.resolvedRegistryDependencies = true;
         }
     }
@@ -146,7 +144,13 @@ public class BaseItem extends Item {
     @Override
     public DataComponentMap components(){
         this.resolveRegistryDependencies();
-        return super.components();
+        DataComponentMap baseComponents = super.components();
+        // Add dynamic components for description ID and model
+        Identifier identifier = Registries.ITEMS.getIdentifier(this);
+        return DataComponentMap.builder().addAll(baseComponents)
+            .set(DataComponents.ITEM_NAME, Component.translatable(this.descriptionId))
+            .set(DataComponents.ITEM_MODEL, identifier)
+            .build();
     }
 
     @Override

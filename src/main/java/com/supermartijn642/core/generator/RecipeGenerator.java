@@ -38,21 +38,21 @@ import java.util.*;
 @SuppressWarnings("unused")
 public abstract class RecipeGenerator extends ResourceGenerator {
 
-    private static final Map<ResourceKey<CreativeModeTab>,RecipeCategory> TAB_TO_CATEGORY = new HashMap<>();
+    private static final Map<String,RecipeCategory> TAB_TO_CATEGORY = new HashMap<>();
 
     static{
-        TAB_TO_CATEGORY.put(CreativeModeTabs.BUILDING_BLOCKS, RecipeCategory.BUILDING_BLOCKS);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.COMBAT, RecipeCategory.COMBAT);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.COLORED_BLOCKS, RecipeCategory.BUILDING_BLOCKS);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.FOOD_AND_DRINKS, RecipeCategory.FOOD);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.FUNCTIONAL_BLOCKS, RecipeCategory.BUILDING_BLOCKS);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.INGREDIENTS, RecipeCategory.MISC);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.NATURAL_BLOCKS, RecipeCategory.DECORATIONS);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.REDSTONE_BLOCKS, RecipeCategory.REDSTONE);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.OP_BLOCKS, RecipeCategory.MISC);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.SPAWN_EGGS, RecipeCategory.MISC);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.TOOLS_AND_UTILITIES, RecipeCategory.TOOLS);
-        TAB_TO_CATEGORY.put(CreativeModeTabs.SEARCH, RecipeCategory.MISC);
+        TAB_TO_CATEGORY.put("building_blocks", RecipeCategory.BUILDING_BLOCKS);
+        TAB_TO_CATEGORY.put("combat", RecipeCategory.COMBAT);
+        TAB_TO_CATEGORY.put("colored_blocks", RecipeCategory.BUILDING_BLOCKS);
+        TAB_TO_CATEGORY.put("food_and_drinks", RecipeCategory.FOOD);
+        TAB_TO_CATEGORY.put("functional_blocks", RecipeCategory.BUILDING_BLOCKS);
+        TAB_TO_CATEGORY.put("ingredients", RecipeCategory.MISC);
+        TAB_TO_CATEGORY.put("natural_blocks", RecipeCategory.DECORATIONS);
+        TAB_TO_CATEGORY.put("redstone_blocks", RecipeCategory.REDSTONE);
+        TAB_TO_CATEGORY.put("op_blocks", RecipeCategory.MISC);
+        TAB_TO_CATEGORY.put("spawn_eggs", RecipeCategory.MISC);
+        TAB_TO_CATEGORY.put("tools_and_utilities", RecipeCategory.TOOLS);
+        TAB_TO_CATEGORY.put("search", RecipeCategory.MISC);
     }
 
     private final Map<Identifier,RecipeBuilder<?>> recipes = new HashMap<>();
@@ -241,6 +241,13 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         if(entry.item != null)
             return new JsonPrimitive(Registries.ITEMS.getIdentifier(entry.item.asItem()).toString());
         return new JsonPrimitive("#" + entry.tag.toString());
+    }
+
+    private static RecipeSerializer<?> vanillaSerializer(String path){
+        RecipeSerializer<?> serializer = BuiltInRegistries.RECIPE_SERIALIZER.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
+        if(serializer == null)
+            throw new IllegalStateException("Could not find vanilla recipe serializer 'minecraft:" + path + "'!");
+        return serializer;
     }
 
     protected <T extends RecipeBuilder<T>> T recipe(Identifier recipeLocation, T builder){
@@ -1078,7 +1085,7 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         private final Map<Character,RecipeInput> inputs = new HashMap<>();
 
         private ShapedRecipeBuilder(Identifier identifier, ItemLike output, DataComponentPatch outputComponents, int outputCount){
-            super(identifier, RecipeSerializer.SHAPED_RECIPE, output, outputComponents, outputCount);
+            super(identifier, vanillaSerializer("crafting_shaped"), output, outputComponents, outputCount);
         }
 
         /**
@@ -1154,7 +1161,7 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         private final List<RecipeInput> inputs = new ArrayList<>();
 
         private ShapelessRecipeBuilder(Identifier identifier, ItemLike output, DataComponentPatch outputComponents, int outputCount){
-            super(identifier, RecipeSerializer.SHAPELESS_RECIPE, output, outputComponents, outputCount);
+            super(identifier, vanillaSerializer("crafting_shapeless"), output, outputComponents, outputCount);
         }
 
         private ShapelessRecipeBuilder input(RecipeInput input, int count){
@@ -1251,7 +1258,7 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         private int duration = 200;
 
         private SmeltingRecipeBuilder(Identifier identifier, ItemLike output, DataComponentPatch outputComponents, int count){
-            super(identifier, RecipeSerializer.SMELTING_RECIPE, output, outputComponents, count);
+            super(identifier, vanillaSerializer("smelting"), output, outputComponents, count);
         }
 
         /**
@@ -1383,7 +1390,7 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         private RecipeInput base, addition;
 
         private SmithingRecipeBuilder(Identifier identifier, ItemLike output, DataComponentPatch outputComponents, int outputCount){
-            super(identifier, RecipeSerializer.SMITHING_TRANSFORM, output, outputComponents, outputCount);
+            super(identifier, vanillaSerializer("smithing_transform"), output, outputComponents, outputCount);
         }
 
         private SmithingRecipeBuilder base(RecipeInput input){
@@ -1450,7 +1457,7 @@ public abstract class RecipeGenerator extends ResourceGenerator {
         private RecipeInput input;
 
         private StoneCuttingRecipeBuilder(Identifier identifier, ItemLike output, int outputCount){
-            super(identifier, RecipeSerializer.STONECUTTER, output, null, outputCount);
+            super(identifier, vanillaSerializer("stonecutting"), output, null, outputCount);
         }
 
         private StoneCuttingRecipeBuilder input(RecipeInput input){
@@ -1501,8 +1508,8 @@ public abstract class RecipeGenerator extends ResourceGenerator {
                     if(tab.contains(outputItem.getDefaultInstance())){
                         ResourceKey<CreativeModeTab> key = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab).orElse(null);
                         if(key != null){
-                            category = TAB_TO_CATEGORY.containsKey(key) ?
-                                TAB_TO_CATEGORY.get(key).getFolderName() :
+                            category = TAB_TO_CATEGORY.containsKey(key.identifier().getPath()) ?
+                                TAB_TO_CATEGORY.get(key.identifier().getPath()).getFolderName() :
                                 key.identifier().getPath();
                         }
                     }

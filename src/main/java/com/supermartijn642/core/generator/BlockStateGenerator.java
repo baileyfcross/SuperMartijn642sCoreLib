@@ -622,7 +622,11 @@ public abstract class BlockStateGenerator extends ResourceGenerator {
             if(this.block != state.getBlock())
                 throw new IllegalArgumentException("Cannot copy properties of state for block '" + Registries.BLOCKS.getIdentifier(state.getBlock()) + "' to block '" + Registries.BLOCKS.getIdentifier(this.block) + "'!");
 
-            this.properties.putAll(state.getValues());
+            // Convert Stream<Value<?>> to Map<Property<?>, Comparable<?>>
+            state.getValues().forEach(value -> {
+                //noinspection rawtypes,unchecked
+                this.properties.put((Property)value.property(), (Comparable)value.value());
+            });
             return this;
         }
 

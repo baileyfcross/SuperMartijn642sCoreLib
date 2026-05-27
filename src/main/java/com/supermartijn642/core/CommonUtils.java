@@ -2,7 +2,7 @@ package com.supermartijn642.core;
 
 import com.supermartijn642.core.gui.BaseContainer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -74,7 +74,7 @@ public class CommonUtils {
             return;
 
         // Open the container
-        player.openMenu(new ExtendedScreenHandlerFactory<BaseContainer>() {
+        player.openMenu(new ExtendedMenuProvider<BaseContainer>() {
             @Override
             public BaseContainer getScreenOpeningData(ServerPlayer player){
                 return container;

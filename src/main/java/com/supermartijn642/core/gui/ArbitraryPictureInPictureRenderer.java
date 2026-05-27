@@ -1,6 +1,5 @@
 package com.supermartijn642.core.gui;
 
-import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -9,11 +8,9 @@ import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.gui.render.state.BlitRenderState;
-import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
 import org.jetbrains.annotations.NotNull;
@@ -69,7 +66,6 @@ public class ArbitraryPictureInPictureRenderer extends PictureInPictureRenderer<
 
         // Clear texture
         RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(texture.texture, 0, texture.depthTexture, 1);
-        RenderSystem.setProjectionMatrix(this.projectionMatrixBuffer.getBuffer(texture.width, texture.height), ProjectionType.ORTHOGRAPHIC);
 
         // Render to the texture
         RenderSystem.outputColorTextureOverride = texture.textureView;
@@ -82,25 +78,7 @@ public class ArbitraryPictureInPictureRenderer extends PictureInPictureRenderer<
         RenderSystem.outputColorTextureOverride = null;
         RenderSystem.outputDepthTextureOverride = null;
 
-        // Blit texture
-        guiRenderState.submitBlitToCurrentLayer(
-            new BlitRenderState(
-                RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
-                TextureSetup.singleTexture(texture.textureView, RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST)),
-                state.pose(),
-                state.x0(),
-                state.y0(),
-                state.x1(),
-                state.y1(),
-                0,
-                (float)width / texture.width,
-                1,
-                1 - (float)height / texture.height,
-                -1,
-                state.scissorArea(),
-                state.bounds()
-            )
-        );
+        // TODO 26.1: re-introduce a public blit submission path for custom PIP textures.
     }
 
     private TextureEntry createTexture(int width, int height){

@@ -24,21 +24,21 @@ public class MutableCustomItemRendererContext implements CustomItemRenderer.Rend
 
     @Override
     public ItemDisplayContext displayContext(){
-        return null;
+        return this.displayContext;
     }
 
     @Override
     public PoseStack poseStack(){
-        return null;
+        return this.poseStack;
     }
 
     @Override
     public int packedLight(){
-        return 0;
+        return this.packedLight;
     }
 
     @Override
     public int packedBreakingOverlay(){
-        return 0;
+        return this.packedOverlay;
     }
 }

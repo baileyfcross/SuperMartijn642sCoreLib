@@ -2,13 +2,11 @@ package com.supermartijn642.core.gui;
 
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.supermartijn642.core.ClientUtils;
-import com.supermartijn642.core.CoreLib;
 import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.gui.widget.ContainerWidget;
 import com.supermartijn642.core.gui.widget.MutableWidgetRenderContext;
 import com.supermartijn642.core.gui.widget.Widget;
-import dev.architectury.event.events.client.ClientGuiEvent;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -38,7 +36,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     private boolean dragging = false;
 
     public WidgetContainerScreen(T widget, X container, boolean drawSlots, boolean isPauseScreen){
-        super(container, container.player.getInventory(), TextComponents.empty().get());
+        super(container, container.player.getInventory(), TextComponents.empty().get(), widget.width(), widget.height());
         this.widget = widget;
         this.container = container;
         this.drawSlots = drawSlots;
@@ -60,8 +58,6 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
             this.initialized = true;
         }
 
-        this.imageWidth = this.widget.width();
-        this.imageHeight = this.widget.height();
         super.init();
     }
 
@@ -77,13 +73,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks){
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
         this.widgetRenderContext.update(guiGraphics, partialTicks, this.font, this.minecraft);
         GuiGraphicsHelper helper = GuiGraphicsHelper.of(guiGraphics);
-
-        // Call Architectury's client events
-        if(CoreLib.isArchitecturyLoaded)
-            ClientGuiEvent.RENDER_CONTAINER_BACKGROUND.invoker().render(this, guiGraphics, mouseX, mouseY, partialTicks);
 
         int offsetX = (this.width - this.widget.width()) / 2, offsetY = (this.height - this.widget.height()) / 2;
         int offsetMouseX = mouseX - offsetX;
@@ -140,10 +132,10 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
                         guiGraphics.pose().translate(slot.x, slot.y);
                         guiGraphics.pose().scale(scale);
                         guiGraphics.pose().translate(-slot.x, -slot.y);
-                        this.renderSlot(guiGraphics, slot, mouseX, mouseY);
+                        this.extractSlot(guiGraphics, slot, mouseX, mouseY);
                     }else{
                         guiGraphics.pose().translate((customSlot.getWidth() - 18) / 2f, (customSlot.getHeight() - 18) / 2f);
-                        this.renderSlot(guiGraphics, slot, mouseX, mouseY);
+                        this.extractSlot(guiGraphics, slot, mouseX, mouseY);
                     }
                     guiGraphics.pose().popMatrix();
                 }
@@ -155,7 +147,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
                     this.hoveredSlot = slot;
                     helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_BACK_SPRITE, slot.x - 4, slot.y - 4, 24, 24);
                 }
-                this.renderSlot(guiGraphics, slot, mouseX, mouseY);
+                this.extractSlot(guiGraphics, slot, mouseX, mouseY);
                 if(this.hoveredSlot == slot)
                     helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_FRONT_SPRITE, slot.x - 4, slot.y - 4, 24, 24);
             }
@@ -166,14 +158,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
 
         guiGraphics.pose().popMatrix();
 
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
-
-        // Call Architectury's client events
-        if(CoreLib.isArchitecturyLoaded)
-            ClientGuiEvent.RENDER_CONTAINER_FOREGROUND.invoker().render(this, guiGraphics, mouseX, mouseY, partialTicks);
-
-        this.renderCarriedItem(guiGraphics, mouseX, mouseY);
-        this.renderSnapbackItem(guiGraphics);
+        this.extractTooltip(guiGraphics, mouseX, mouseY);
+        this.extractCarriedItem(guiGraphics, mouseX, mouseY);
+        this.extractSnapbackItem(guiGraphics);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(offsetX, offsetY);
@@ -187,7 +174,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY){
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
     }
 
     @Override
